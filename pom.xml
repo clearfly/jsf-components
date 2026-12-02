@@ -11,11 +11,11 @@
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<version.java>25</version.java>
-		<version.errorprone>2.50.0</version.errorprone>
+		<version.errorprone>2.51.0</version.errorprone>
 		<version.junit>4.13.2</version.junit>
 		<version.plugin.compiler>3.16.0</version.plugin.compiler>
 		<version.plugin.source>3.4.0</version.plugin.source>
-		<version.plugin.surefire>3.6.0</version.plugin.surefire>
+		<version.plugin.surefire>3.6.1</version.plugin.surefire>
 	</properties>
 
 	<scm>
