@@ -5,7 +5,7 @@
 	<groupId>co.cfly</groupId>
 	<artifactId>jsf-components</artifactId>
 	<packaging>jar</packaging>
-	<version>26.09.18.00-SNAPSHOT</version>
+	<version>26.12.02.00-SNAPSHOT</version>
 	<name>JSF Components</name>
 
 	<properties>
