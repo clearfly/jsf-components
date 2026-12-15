@@ -13,7 +13,6 @@ import jakarta.faces.component.UIMessages;
 import jakarta.faces.component.UISelectBoolean;
 import jakarta.faces.component.UISelectMany;
 import jakarta.faces.component.UISelectOne;
-import jakarta.faces.component.UIViewRoot;
 import jakarta.faces.component.html.HtmlSelectManyListbox;
 import jakarta.faces.component.html.HtmlSelectOneMenu;
 import jakarta.faces.context.FacesContext;
@@ -46,7 +45,6 @@ public class DecorateInputComponent extends ComponentBase {
         final UIComponent valueComponent = findValueComponent(label);
         final boolean group = isSelectionGroup(valueComponent);
         final String valueComponentId = valueComponent.getClientId(context);
-        final boolean nestedLabel = !group && valueComponent.getId().startsWith(UIViewRoot.UNIQUE_ID_PREFIX);
 
         // Write Outer Div
         final String style = (String) getAttributes().get("style");
@@ -65,15 +63,11 @@ public class DecorateInputComponent extends ComponentBase {
         if (group) {
             writer.startElement("fieldset", this);
         }
-        if (nestedLabel) {
-            writer.startElement("div", this);
-            writeAttributeIfExists("valueClass", "class", context);
-        }
 
         // Write Label
         final String labelComputedStyleClass = RendererTools.spaceSeparateStrings("form-label", labelClass);
         writer.startElement(group ? "legend" : "label", this);
-        if (!group && !nestedLabel) {
+        if (!group) {
             writeAttribute("for", valueComponentId, context);
         }
         writeAttribute("class", labelComputedStyleClass, context);
@@ -106,16 +100,10 @@ public class DecorateInputComponent extends ComponentBase {
             writer.endElement("span");
         }
 
-        if (nestedLabel) {
-            encodeValue(context);
-            writer.endElement("label");
-        }
-        else {
-            writer.endElement(group ? "legend" : "label");
-            writer.startElement("div", this);
-            writeAttributeIfExists("valueClass", "class", context);
-            encodeValue(context);
-        }
+        writer.endElement(group ? "legend" : "label");
+        writer.startElement("div", this);
+        writeAttributeIfExists("valueClass", "class", context);
+        encodeValue(context);
 
         // Write Help Block and Messages
         writer.startElement("div", this);
