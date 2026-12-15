@@ -11,6 +11,9 @@ import jakarta.faces.component.FacesComponent;
 import jakarta.faces.component.UIComponent;
 import jakarta.faces.component.UIMessages;
 import jakarta.faces.component.UISelectBoolean;
+import jakarta.faces.component.UISelectMany;
+import jakarta.faces.component.UISelectOne;
+import jakarta.faces.component.UIViewRoot;
 import jakarta.faces.component.html.HtmlSelectManyListbox;
 import jakarta.faces.component.html.HtmlSelectOneMenu;
 import jakarta.faces.context.FacesContext;
@@ -41,6 +44,9 @@ public class DecorateInputComponent extends ComponentBase {
 
         final String label = (String) getAttributes().get("label");
         final UIComponent valueComponent = findValueComponent(label);
+        final boolean group = isSelectionGroup(valueComponent);
+        final String valueComponentId = valueComponent.getClientId(context);
+        final boolean nestedLabel = !group && valueComponent.getId().startsWith(UIViewRoot.UNIQUE_ID_PREFIX);
 
         // Write Outer Div
         final String style = (String) getAttributes().get("style");
@@ -50,18 +56,26 @@ public class DecorateInputComponent extends ComponentBase {
 
         final String labelClass = (String) getAttributes().get("labelClass");
         final String help = (String) getAttributes().get("help");
-        final String valueClass = (String) getAttributes().get("valueClass");
         writer.startElement("div", this); // Outer Div
         writeId(context);
         writeAttribute("class", divComputedStyleClass, context);
         writeAttribute("style", style, context);
 
         final boolean required = isRequired(valueComponent);
-        final String valueComponentId = valueComponent.getClientId();
+        if (group) {
+            writer.startElement("fieldset", this);
+        }
+        if (nestedLabel) {
+            writer.startElement("div", this);
+            writeAttributeIfExists("valueClass", "class", context);
+        }
 
         // Write Label
         final String labelComputedStyleClass = RendererTools.spaceSeparateStrings("form-label", labelClass);
-        writer.startElement("label", this); // Label
+        writer.startElement(group ? "legend" : "label", this);
+        if (!group && !nestedLabel) {
+            writeAttribute("for", valueComponentId, context);
+        }
         writeAttribute("class", labelComputedStyleClass, context);
 
         if (Objects.nonNull(help)) {
@@ -92,9 +106,16 @@ public class DecorateInputComponent extends ComponentBase {
             writer.endElement("span");
         }
 
-        // Write Value Div
-        writeAttribute("class", valueClass, context);
-        encodeValue(context, this);
+        if (nestedLabel) {
+            encodeValue(context);
+            writer.endElement("label");
+        }
+        else {
+            writer.endElement(group ? "legend" : "label");
+            writer.startElement("div", this);
+            writeAttributeIfExists("valueClass", "class", context);
+            encodeValue(context);
+        }
 
         // Write Help Block and Messages
         writer.startElement("div", this);
@@ -104,8 +125,11 @@ public class DecorateInputComponent extends ComponentBase {
         messages.setFor(valueComponentId);
         messages.encodeAll(context);
         writer.endElement("div");
+        writer.endElement("div");
 
-        writer.endElement("label");
+        if (group) {
+            writer.endElement("fieldset");
+        }
     }
 
     @Override
@@ -162,9 +186,15 @@ public class DecorateInputComponent extends ComponentBase {
         }
     }
 
-    private void encodeValue(FacesContext context, UIComponent component) throws IOException {
-        for (UIComponent c : component.getChildren()) {
-            final boolean skipControlClass = Boolean.parseBoolean((String) component.getAttributes().getOrDefault(SKIP_CONTROL_CLASS_ATTR_NAME, "false"));
+    private boolean isSelectionGroup(UIComponent component) {
+        return (component instanceof UISelectOne || component instanceof UISelectMany)
+                && !"jakarta.faces.Menu".equals(component.getRendererType())
+                && !"jakarta.faces.Listbox".equals(component.getRendererType());
+    }
+
+    private void encodeValue(FacesContext context) throws IOException {
+        final boolean skipControlClass = Boolean.parseBoolean((String) getAttributes().getOrDefault(SKIP_CONTROL_CLASS_ATTR_NAME, "false"));
+        for (UIComponent c : getChildren()) {
             if (!skipControlClass && c instanceof EditableValueHolder) {
                 String styleClass = (String) c.getAttributes().get(STYLE_CLASS_ATTR_NAME);
                 if (c instanceof HtmlSelectOneMenu || c instanceof HtmlSelectManyListbox) {
